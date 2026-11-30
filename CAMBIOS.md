@@ -1,3 +1,11 @@
+# Cambios — versión 1.1.3 (30 nov 2026)
+
+- Ícono: el destello ahora también es azul. Todo lo del escáner (haz, esquinas, borde y destello)
+  queda en azul; el papiro conserva sus tonos pergamino.
+- Sin otros cambios de funcionamiento.
+
+---
+
 # Cambios — versión 1.1.2 (30 nov 2026)
 
 - Ícono: las esquinas de detección y el borde de la hoja ahora son azules, como el haz.
