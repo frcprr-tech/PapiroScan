@@ -12,8 +12,8 @@
     <color name="icon_roll">#D9B26A</color>
     <color name="icon_roll_end">#A9793A</color>
     <color name="icon_bracket">#F2CC7A</color>
-    <color name="icon_beam_start">#F4A261</color>
-    <color name="icon_beam_end">#F2CC7A</color>
+    <color name="icon_beam_start">#22D3EE</color>
+    <color name="icon_beam_end">#3B82F6</color>
     <color name="icon_beam_core">#FFFFFF</color>
     <color name="icon_line_raw">#7A5230</color>
     <color name="icon_line_clean">#1E293B</color>

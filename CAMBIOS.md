@@ -1,3 +1,10 @@
+# Cambios — versión 1.1.1 (30 nov 2026)
+
+- Ícono: el haz de escaneo ahora es azul (antes dorado).
+- Sin otros cambios de funcionamiento.
+
+---
+
 # Cambios — versión 1.1.0 (30 nov 2026)
 
 ## PrismaScan ahora se llama PapiroScan

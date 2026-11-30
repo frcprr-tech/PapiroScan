@@ -87,7 +87,7 @@
         android:pathData="M66,68 L67.3,71.2 L70.5,72.5 L67.3,73.8 L66,77 L64.7,73.8 L61.5,72.5 L64.7,71.2 Z"
         android:fillColor="@color/icon_spark" />
 
-    <!-- Haz de escaneo dorado -->
+    <!-- Haz de escaneo azul -->
     <path android:pathData="M24,60 L82,44.5 L82,53.5 L24,69 Z">
         <aapt:attr name="android:fillColor">
             <gradient
