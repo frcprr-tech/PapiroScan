@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PapiroScan</string>
+    <string name="camera_permission_rationale">PapiroScan necesita acceso a la cámara para escanear documentos, cédulas y códigos QR completamente en tu dispositivo.</string>
+
+    <string name="widget_description">Acceso rápido para escanear documentos, cédulas y códigos QR desde tu pantalla de inicio.</string>
+    <string name="shortcut_doc_short">Documento</string>
+    <string name="shortcut_doc_long">Escanear documento</string>
+    <string name="shortcut_id_short">Cédula / ID</string>
+    <string name="shortcut_id_long">Escanear Cédula o ID</string>
+    <string name="shortcut_book_short">Libro</string>
+    <string name="shortcut_book_long">Escanear libro curvo</string>
+    <string name="shortcut_qr_short">QR / Barras</string>
+    <string name="shortcut_qr_long">Leer código QR o barras</string>
+</resources>

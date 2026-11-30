@@ -1,0 +1,21 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.cxx/
+.kotlin/
+
+# Firma: nunca al repositorio
+keystore.properties
+*.jks
+*.keystore
+papiroscan-debug.keystore
+
+# Se genera al compilar desde CAMBIOS.md
+app/src/main/assets/CAMBIOS.md
+__pycache__/
+*.apk

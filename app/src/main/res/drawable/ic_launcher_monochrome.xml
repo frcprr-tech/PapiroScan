@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:name="scaledArt" android:pivotX="54" android:pivotY="54" android:scaleX="0.84" android:scaleY="0.84">
+    <path
+        android:pathData="M30,30 L75,30 L75,78 C75,80.2 73.2,82 71,82 L34,82 C31.8,82 30,80.2 30,78 Z"
+        android:strokeWidth="2.6"
+        android:strokeColor="#000000" />
+    <path
+        android:pathData="M29,22 L76,22 C78.2,22 80,23.8 80,26 C80,28.2 78.2,30 76,30 L29,30 C26.8,30 25,28.2 25,26 C25,23.8 26.8,22 29,22 Z"
+        android:fillColor="#000000" />
+    <path
+        android:pathData="M24,63 L82,47.5"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeColor="#000000" />
+    <path
+        android:pathData="M37,38 L58,38 M37,67 L66,67 M37,74 L56,74"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeColor="#000000" />
+    <path
+        android:pathData="M24,75 L24,83 C24,84.7 25.3,86 27,86 L35,86 M73,86 L79,86 C80.7,86 82,84.7 82,83 L82,75"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeColor="#000000" />
+    </group>
+</vector>

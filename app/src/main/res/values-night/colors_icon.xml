@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Modo oscuro: tinta casi negra; papiro y dorado -->
+    <color name="icon_bg_start">#101A2E</color>
+    <color name="icon_bg_end">#03050B</color>
+    <color name="icon_grid_stroke">#E9C46A</color>
+
+    <color name="icon_paper_top">#EBD9AE</color>
+    <color name="icon_papyrus_fiber">#B08A4E</color>
+    <color name="icon_paper_bottom">#FFFFFF</color>
+    <color name="icon_paper_fold">#CBD5E1</color>
+    <color name="icon_roll">#D9B26A</color>
+    <color name="icon_roll_end">#A9793A</color>
+    <color name="icon_bracket">#F2CC7A</color>
+    <color name="icon_beam_start">#F4A261</color>
+    <color name="icon_beam_end">#F2CC7A</color>
+    <color name="icon_beam_core">#FFFFFF</color>
+    <color name="icon_line_raw">#7A5230</color>
+    <color name="icon_line_clean">#1E293B</color>
+    <color name="icon_spark">#B45309</color>
+    <color name="splash_bg">#0B0F17</color>
+</resources>
