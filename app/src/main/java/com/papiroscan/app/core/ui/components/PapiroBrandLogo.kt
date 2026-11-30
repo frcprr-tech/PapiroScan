@@ -37,7 +37,7 @@ fun PapiroBrandLogo(
         )
     }
 
-    val borderColor = if (darkTheme) Color(0xFFE9C46A).copy(alpha = 0.55f) else Color(0xFF0F172A).copy(alpha = 0.14f)
+    val borderColor = if (darkTheme) Color(0xFF38BDF8).copy(alpha = 0.55f) else Color(0xFF0F172A).copy(alpha = 0.14f)
 
     // Mismo dibujo que el ícono del lanzador (fondo + papiro), para que la marca sea idéntica en todas
     // partes. Un ícono adaptable muestra solo los 72 dp centrales de sus 108: de ahí la escala 1,5.

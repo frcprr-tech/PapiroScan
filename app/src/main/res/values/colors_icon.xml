@@ -3,7 +3,7 @@
     <!-- Fondo azul tinta profundo; papiro y dorado -->
     <color name="icon_bg_start">#1E3A5F</color>
     <color name="icon_bg_end">#0B1324</color>
-    <color name="icon_grid_stroke">#E9C46A</color>
+    <color name="icon_grid_stroke">#38BDF8</color>
 
     <color name="icon_paper_top">#EBD9AE</color>
     <color name="icon_papyrus_fiber">#B08A4E</color>
@@ -11,7 +11,7 @@
     <color name="icon_paper_fold">#CBD5E1</color>
     <color name="icon_roll">#D9B26A</color>
     <color name="icon_roll_end">#A9793A</color>
-    <color name="icon_bracket">#E9C46A</color>
+    <color name="icon_bracket">#38BDF8</color>
     <color name="icon_beam_start">#38BDF8</color>
     <color name="icon_beam_end">#2563EB</color>
     <color name="icon_beam_core">#FFFFFF</color>

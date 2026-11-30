@@ -1,3 +1,10 @@
+# Cambios — versión 1.1.2 (30 nov 2026)
+
+- Ícono: las esquinas de detección y el borde de la hoja ahora son azules, como el haz.
+- Sin otros cambios de funcionamiento.
+
+---
+
 # Cambios — versión 1.1.1 (30 nov 2026)
 
 - Ícono: el haz de escaneo ahora es azul (antes dorado).
