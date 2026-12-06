@@ -17,6 +17,20 @@ Requiere Android 8.0 o más reciente, de 64 bits (casi todos los teléfonos desd
 
 > `PapiroScan-X.Y.Z-debug.apk` es la versión de pruebas: se instala como una app aparte.
 
+## iPhone: PapiroScan Web
+
+Abre **https://frcprr-tech.github.io/PapiroScan/** en **Safari**, toca **Compartir** y luego
+**«Agregar a pantalla de inicio»**. Queda como una app más: funciona sin internet, se actualiza sola
+y no necesita cuenta de Apple.
+
+Qué hace: escanear con detección automática de la hoja (y captura automática), Foto HD con la
+cámara del iPhone, importar de la galería, ajustar esquinas con lupa, filtros (Mejorado, Sin
+sombras, Grises, B/N nítido), girar, varias páginas, deshacer/rehacer y compartir como PDF,
+PDF ligero o imágenes (WhatsApp, Correo, AirDrop, Archivos, Drive…).
+
+Los documentos se guardan solo en el iPhone. Si se borra la app de la pantalla de inicio, se
+borran también: compártelos antes. El código está en `web/` (JavaScript sin librerías externas).
+
 **¿Venías de PrismaScan?** Es la misma app con nombre nuevo. En PrismaScan usa Ajustes › Respaldo ›
 **Exportar**; luego, en PapiroScan, **Restaurar** con ese archivo. Después puedes desinstalar
 PrismaScan.

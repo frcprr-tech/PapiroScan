@@ -1,0 +1,35 @@
+name: Publicar app web (iPhone)
+
+# Publica la carpeta web/ en GitHub Pages: https://frcprr-tech.github.io/PapiroScan/
+# Requiere (una sola vez): Settings › Pages › Build and deployment › Source: «GitHub Actions».
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Comprobar el código de la app web
+        run: for f in web/js/*.js web/sw.js; do node --check "$f"; done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web
+      - id: despliegue
+        uses: actions/deploy-pages@v4

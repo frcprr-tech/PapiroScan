@@ -19,3 +19,11 @@ papiroscan-debug.keystore
 app/src/main/assets/CAMBIOS.md
 __pycache__/
 *.apk
+
+# Pruebas web (archivos generados)
+tools/pruebas_web/*.raw
+tools/pruebas_web/*.y4m
+tools/pruebas_web/*.jpg
+tools/pruebas_web/*.pdf
+tools/pruebas_web/casos.json
+tools/pruebas_web/e2e/

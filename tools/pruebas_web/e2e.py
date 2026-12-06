@@ -1,0 +1,52 @@
+"""Prueba de punta a punta de la app web en Chrome sin pantalla, con cámara falsa (foto sintética)."""
+import asyncio, subprocess, sys, os, time, json
+from playwright.async_api import async_playwright
+HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.join(HERE,'..','..','web'); OUT=os.path.join(HERE,'e2e')
+os.makedirs(OUT, exist_ok=True)
+srv=subprocess.Popen([sys.executable,'-m','http.server','8765','--bind','127.0.0.1','--directory',WEB],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+time.sleep(1)
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(channel='chrome',headless=True,args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-video-capture='+HERE+'/cam.y4m'])
+        ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True,accept_downloads=True,
+            user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
+        await ctx.grant_permissions(['camera'],origin='http://127.0.0.1:8765')
+        pg=await ctx.new_page(); errs=[]
+        pg.on('console',lambda m: errs.append(m.type+': '+m.text) if m.type in('error','warning') else None)
+        pg.on('pageerror',lambda e: errs.append('pageerror: '+str(e)))
+        await pg.goto('http://127.0.0.1:8765/'); await pg.wait_for_timeout(800)
+        await pg.screenshot(path=OUT+'/1_inicio.png')
+        await pg.click('#btnScan'); await pg.wait_for_timeout(5000)
+        await pg.screenshot(path=OUT+'/2_camara.png')
+        hint=await pg.inner_text('#camHint'); cnt=await pg.inner_text('#pageCount')
+        print('camara:',hint,'| páginas:',cnt)
+        if cnt=='0':
+            await pg.click('#btnShutter'); await pg.wait_for_timeout(2500)
+        await pg.click('#btnCamDone'); await pg.wait_for_timeout(7000)
+        await pg.screenshot(path=OUT+'/3_documento.png')
+        print('documento:',await pg.inner_text('#docTitle'),'|',await pg.inner_text('#pageIndicator'))
+        await pg.click('#tFilter'); await pg.click('[data-f="bn"]'); await pg.wait_for_timeout(6000)
+        await pg.screenshot(path=OUT+'/4_bn.png')
+        await pg.click('#tUndo'); await pg.wait_for_timeout(1500)
+        await pg.click('#tCrop'); await pg.wait_for_timeout(1500)
+        await pg.screenshot(path=OUT+'/5_esquinas.png')
+        await pg.click('#cCancel'); await pg.wait_for_timeout(800)
+        await pg.click('#btnShare'); await pg.wait_for_timeout(800)
+        await pg.screenshot(path=OUT+'/6_compartir.png')
+        await pg.click('[data-k="pdf"]'); await pg.wait_for_selector('#dSave',timeout=30000)
+        await pg.screenshot(path=OUT+'/7_listo.png')
+        async with pg.expect_download() as dl: await pg.click('#dSave')
+        d=await dl.value; await d.save_as(OUT+'/salida.pdf'); print('pdf:',d.suggested_filename)
+        await pg.click('#btnDocBack'); await pg.wait_for_timeout(800)
+        # importar desde la galería
+        await pg.set_input_files('#fileImport',[''+HERE+'/foto2.jpg',''+HERE+'/foto3.jpg'])
+        await pg.wait_for_timeout(15000)
+        await pg.screenshot(path=OUT+'/8_importado.png')
+        print('importado:',await pg.inner_text('#pageIndicator'))
+        await pg.click('#btnDocBack'); await pg.wait_for_timeout(800)
+        await pg.screenshot(path=OUT+'/9_biblioteca.png')
+        print('docs en biblioteca:',await pg.locator('.doc-card').count())
+        print('errores:',errs[:10])
+        await b.close()
+try: asyncio.run(main())
+finally: srv.terminate()

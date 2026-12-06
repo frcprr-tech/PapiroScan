@@ -1,0 +1,17 @@
+{
+  "name": "PapiroScan",
+  "short_name": "PapiroScan",
+  "description": "Escáner de documentos: detecta la hoja, la endereza, quita sombras y crea PDF. Sin internet; tus documentos no salen del teléfono.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B1324",
+  "theme_color": "#0B1324",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
