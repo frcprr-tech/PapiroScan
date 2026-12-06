@@ -57,6 +57,9 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SaveAlt
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.automirrored.filled.ShortText
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -161,6 +164,7 @@ fun DocumentDetailScreen(
     var showRenameDialog by remember { mutableStateOf(false) }
     var showWatermarkDialog by remember { mutableStateOf(false) }
     var showExportSheet by remember { mutableStateOf(false) }
+    var showShareSheet by remember { mutableStateOf(false) }
     var showPdfPasswordDialog by remember { mutableStateOf(false) }
     var showSplitDialog by remember { mutableStateOf(false) }
     var aiSuggestion by remember { mutableStateOf<SmartMetadataSuggestion?>(null) }
@@ -254,7 +258,7 @@ fun DocumentDetailScreen(
             } else {
                 val shareIntent = if (uris.size == 1) {
                     Intent(Intent.ACTION_SEND).apply {
-                        type = format.mimeType; putExtra(Intent.EXTRA_STREAM, uris.first()); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        type = format.mimeType; putExtra(Intent.EXTRA_STREAM, uris.first()); putExtra(Intent.EXTRA_SUBJECT, docToExport.title); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                 } else {
                     Intent(Intent.ACTION_SEND_MULTIPLE).apply {
@@ -263,6 +267,18 @@ fun DocumentDetailScreen(
                 }
                 context.startActivity(Intent.createChooser(shareIntent, "Compartir ${docToExport.title}"))
             }
+        }
+    }
+
+    /** Comparte solo el texto reconocido (OCR), para pegarlo en un chat o un correo. */
+    fun shareRecognizedText() {
+        scope.launch {
+            val text = ensureText()
+            if (text.isBlank()) { snackbarHostState.showSnackbar("No se encontró texto en este documento"); return@launch }
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, document.title); putExtra(Intent.EXTRA_TEXT, text)
+            }
+            context.startActivity(Intent.createChooser(intent, "Compartir texto de ${document.title}"))
         }
     }
 
@@ -293,6 +309,9 @@ fun DocumentDetailScreen(
                 actions = {
                     IconButton(onClick = { repository.toggleFavorite(document.id) }) {
                         Icon(if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder, contentDescription = "Favorito", tint = if (document.isFavorite) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(enabled = !isBusy && !document.isVaultLocked && document.pages.isNotEmpty(), onClick = { showExportSheet = true }) {
+                        Icon(Icons.Default.SaveAlt, contentDescription = "Guardar copia en el teléfono")
                     }
                     IconButton(enabled = !isBusy, onClick = { showWatermarkDialog = true }) {
                         Icon(Icons.AutoMirrored.Filled.BrandingWatermark, contentDescription = "Marca de agua", tint = if (document.watermark != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -403,7 +422,7 @@ fun DocumentDetailScreen(
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Guardado. ¿Exportar o compartir?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                Text("Guardado. ¿Compartir o guardar una copia?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                 IconButton(onClick = onConsumeJustSavedBanner, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.Close, contentDescription = "Cerrar") }
                             }
                             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -413,7 +432,7 @@ fun DocumentDetailScreen(
                                     AssistChip(onClick = { onConsumeJustSavedBanner(); saveCopyToDeviceFolder(ExportFormat.JPG) }, leadingIcon = { Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(16.dp)) }, label = { Text("Guardar Imagen") })
                                     AssistChip(onClick = { onConsumeJustSavedBanner(); saveCopyToDeviceFolder(ExportFormat.PDF) }, leadingIcon = { Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp)) }, label = { Text("Guardar Documento") })
                                 }
-                                AssistChip(onClick = { onConsumeJustSavedBanner(); showExportSheet = true }, leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp)) }, label = { Text("Más formatos") })
+                                AssistChip(onClick = { onConsumeJustSavedBanner(); showShareSheet = true }, leadingIcon = { Icon(Icons.Default.MoreHoriz, contentDescription = null, modifier = Modifier.size(16.dp)) }, label = { Text("Más opciones") })
                             }
                         }
                     }
@@ -471,7 +490,7 @@ fun DocumentDetailScreen(
                         DetailBottomAction(Icons.Default.Draw, "Anotar", currentPage != null && !isBusy && !document.isVaultLocked) { currentPage?.let(onAnnotatePage) }
                         DetailBottomAction(Icons.Default.DocumentScanner, "OCR", currentPage != null && !isBusy, if (hasCurrentOcr) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) { onOpenOcr(currentPage) }
                         DetailBottomAction(Icons.Default.Add, "Agregar", !isBusy && !document.isVaultLocked, onClick = onAddPages)
-                        DetailBottomAction(Icons.Default.Share, "Exportar", document.pages.isNotEmpty() && !isBusy) { showExportSheet = true }
+                        DetailBottomAction(Icons.Default.Share, "Compartir", document.pages.isNotEmpty() && !isBusy, MaterialTheme.colorScheme.primary) { showShareSheet = true }
                         DetailBottomAction(Icons.Default.Delete, "Borrar", currentPage != null && !isBusy, MaterialTheme.colorScheme.error) { showDeletePageConfirm = true }
                     }
                 }
@@ -565,7 +584,7 @@ fun DocumentDetailScreen(
         ModalBottomSheet(onDismissRequest = { showExportSheet = false }) {
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (!document.isVaultLocked) {
-                    Text("Guardar copia en el dispositivo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Guardar copia en el teléfono", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("Imágenes → Galería (Pictures/PapiroScan)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(ExportFormat.JPG, ExportFormat.PNG, ExportFormat.WEBP).forEach { imgFmt ->
@@ -578,39 +597,49 @@ fun DocumentDetailScreen(
                             AssistChip(onClick = { showExportSheet = false; saveCopyToDeviceFolder(docFmt) }, leadingIcon = { Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp)) }, label = { Text(".${docFmt.extension.uppercase()}") })
                         }
                     }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                } else {
+                    Text("Los documentos de la Carpeta Segura no se guardan fuera de la app. Usa Compartir.", style = MaterialTheme.typography.bodyMedium)
                 }
+            }
+        }
+    }
 
-                Text("Exportar o compartir", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                ExportFormat.entries.forEach { format ->
+    if (showShareSheet) {
+        ModalBottomSheet(onDismissRequest = { showShareSheet = false }) {
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Compartir", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("WhatsApp, Gmail, Outlook, Bluetooth, Drive, Quick Share… aparecen en el siguiente paso.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
+                ShareOptionRow(Icons.Default.PictureAsPdf, "PDF", "Calidad original · ${document.pages.size} página(s)") { showShareSheet = false; shareDocumentInFormat(ExportFormat.PDF) }
+                ShareOptionRow(Icons.Default.PictureAsPdf, "PDF ligero", "Pesa mucho menos: ideal para WhatsApp y correo") { showShareSheet = false; shareDocumentInFormat(ExportFormat.COMPACT_PDF) }
+                ShareOptionRow(Icons.Default.Image, "Imágenes JPG", "Una imagen por página") { showShareSheet = false; shareDocumentInFormat(ExportFormat.JPG) }
+                ShareOptionRow(Icons.AutoMirrored.Filled.ShortText, "Solo el texto", "El texto reconocido, para pegarlo en un chat o correo") { showShareSheet = false; shareRecognizedText() }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                Text("Otros formatos", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                listOf(
+                    ExportFormat.SEARCHABLE_PDF, ExportFormat.ENCRYPTED_PDF, ExportFormat.PDFA, ExportFormat.DOCX, ExportFormat.XLSX,
+                    ExportFormat.PPTX, ExportFormat.TXT, ExportFormat.RTF, ExportFormat.CSV, ExportFormat.PNG, ExportFormat.WEBP
+                ).forEach { format ->
                     val supportingText = when (format) {
-                        ExportFormat.PDF -> "Archivo PDF estándar con ${document.pages.size} página(s)"
-                        ExportFormat.COMPACT_PDF -> "PDF comprimido de bajo peso ideal para WhatsApp o correo"
-                        ExportFormat.SEARCHABLE_PDF -> "PDF con imagen + capa de texto OCR seleccionable"
+                        ExportFormat.SEARCHABLE_PDF -> "PDF con texto seleccionable y buscable (OCR)"
                         ExportFormat.PDFA -> "Estándar PDF/A-2b para archivo a largo plazo"
-                        ExportFormat.ENCRYPTED_PDF -> "PDF cifrado con contraseña y permisos"
-                        ExportFormat.JPG, ExportFormat.PNG, ExportFormat.WEBP -> "Exportar ${document.pages.size} imagen(es) .${format.extension}"
+                        ExportFormat.ENCRYPTED_PDF -> "PDF con contraseña y permisos"
+                        ExportFormat.PNG, ExportFormat.WEBP -> "${document.pages.size} imagen(es) .${format.extension}"
                         ExportFormat.TXT, ExportFormat.RTF, ExportFormat.DOCX -> "Documento de texto editable .${format.extension}"
-                        ExportFormat.PPTX -> "Presentación PowerPoint (1 diapositiva por página) .pptx"
-                        ExportFormat.CSV, ExportFormat.XLSX -> "Tablas, datos estructurados y texto OCR .${format.extension}"
+                        ExportFormat.PPTX -> "Presentación (1 diapositiva por página) .pptx"
+                        else -> "Tablas y texto reconocido .${format.extension}"
                     }
                     val iconVector = when (format) {
-                        ExportFormat.PDF, ExportFormat.COMPACT_PDF, ExportFormat.SEARCHABLE_PDF, ExportFormat.PDFA -> Icons.Default.PictureAsPdf
+                        ExportFormat.SEARCHABLE_PDF, ExportFormat.PDFA -> Icons.Default.PictureAsPdf
                         ExportFormat.ENCRYPTED_PDF -> Icons.Default.Lock
-                        ExportFormat.JPG, ExportFormat.PNG, ExportFormat.WEBP -> Icons.Default.Image
+                        ExportFormat.PNG, ExportFormat.WEBP -> Icons.Default.Image
                         ExportFormat.PPTX -> Icons.Default.Slideshow
                         ExportFormat.CSV, ExportFormat.XLSX -> Icons.Default.TableChart
-                        ExportFormat.TXT, ExportFormat.RTF, ExportFormat.DOCX -> Icons.Default.Description
+                        else -> Icons.Default.Description
                     }
-                    ListItem(
-                        headlineContent = { Text(format.label) },
-                        supportingContent = { Text(supportingText) },
-                        leadingContent = { Icon(iconVector, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable {
-                            showExportSheet = false
-                            if (format == ExportFormat.ENCRYPTED_PDF) showPdfPasswordDialog = true else shareDocumentInFormat(format)
-                        }
-                    )
+                    ShareOptionRow(iconVector, format.label, supportingText, emphasized = false) {
+                        showShareSheet = false
+                        if (format == ExportFormat.ENCRYPTED_PDF) showPdfPasswordDialog = true else shareDocumentInFormat(format)
+                    }
                 }
             }
         }
@@ -849,4 +878,14 @@ private fun DetailBottomAction(icon: ImageVector, label: String, enabled: Boolea
         Icon(icon, contentDescription = label, tint = if (enabled) tint else tint.copy(alpha = 0.38f), modifier = Modifier.size(21.dp))
         Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall, color = if (enabled) tint else tint.copy(alpha = 0.38f))
     }
+}
+
+@Composable
+private fun ShareOptionRow(icon: ImageVector, title: String, subtitle: String, emphasized: Boolean = true, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title, fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Normal) },
+        supportingContent = { Text(subtitle) },
+        leadingContent = { Icon(icon, contentDescription = null, tint = if (emphasized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
+        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
+    )
 }

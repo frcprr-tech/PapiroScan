@@ -54,7 +54,7 @@ private val ManualSections = listOf(
         body = "① Escanear: toca el botón de cámara, apunta al documento y deja que la app encuentre los bordes (marco verde).\n" +
             "② Ajustar: revisa las esquinas y aplica, si quieres, filtros, Quitar dedos, Quitar sombras, Rotar, etc.\n" +
             "③ Guardar: ponle nombre, carpeta y etiquetas. Queda en tu Biblioteca.\n" +
-            "④ Compartir o exportar: PDF, imágenes, Word, Excel y más. Si una plataforma pide un tamaño máximo, usa «PDF con peso máximo».\n" +
+            "④ Compartir: botón Compartir → PDF, PDF ligero, imágenes o solo el texto, y luego eliges WhatsApp, correo, Bluetooth, Drive, etc. Para guardar una copia en el teléfono, usa el ícono de descarga (arriba).\n" +
             "Si sales sin guardar, el escaneo no se pierde: queda en la pestaña Borradores."
     ),
     ManualSection(
@@ -66,19 +66,22 @@ private val ManualSections = listOf(
             "4. Quédate quieto: se dispara solo. No sostengas la hoja con la mano; si tienes que hacerlo, sujétala por el borde.\n" +
             "5. En Esquinas, revisa que los 4 puntos estén justo en las puntas del papel (usa la lupa). Toca ✓.\n" +
             "6. En el editor, prueba Nítido Color (con color) o Nítido B/N (solo texto). Si quedó un dedo: Quitar dedos; si queda algo: Borrar a mano. Si hay sombra: Quitar sombras.\n" +
-            "7. Guarda con un nombre claro. Para enviarlo: Compartir PDF. Si la plataforma pone un límite: ⋮ → PDF con peso máximo.\n" +
-            "8. Si necesitas que se pueda buscar o copiar el texto: Más formatos → PDF buscable."
+            "7. Guarda con un nombre claro. Para enviarlo: Compartir → PDF (o PDF ligero para WhatsApp y correo). Si la plataforma pone un límite exacto: ⋮ → PDF con peso máximo.\n" +
+            "8. Si necesitas que se pueda buscar o copiar el texto: Compartir → Otros formatos → PDF buscable."
     ),
     ManualSection(
         title = "2. Escanear con la cámara",
         body = "• Modos (barra inferior): Documento, Cédula/ID (frente y reverso en una sola hoja), Libro (páginas curvas), Recibo, Pizarra y QR/Barras.\n" +
             "• Marco automático: la app busca los bordes del documento. Cuando el marco se pone verde, la foto saldrá bien recortada.\n" +
             "• Captura automática: si mantienes el documento quieto, la foto se toma sola. Un anillo verde alrededor del botón muestra la cuenta regresiva («No te muevas… 2»). Con el ícono de reloj (arriba) eliges 3 s, 2 s o apagado. Ideal para tabletas grandes o para usar una sola mano. El botón de captura manual funciona siempre.\n" +
-            "• Lote continuo (ícono de ráfaga): para muchas páginas seguidas sin salir de la cámara. Cambia de hoja y se dispara sola; el número sobre el botón cuenta las páginas. Toca «Listo» al terminar. La app recuerda si lo dejaste activado.\n" +
+            "• Varias páginas: captura una tras otra sin salir de la cámara; el contador azul muestra cuántas llevas. Tócalo (o «Listo») para revisarlas.\n" +
             "• Celular de lado: los botones pasan a los costados (a la izquierda las herramientas, a la derecha los modos y el disparador) para que el documento se vea completo.\n" +
             "• Poca luz: si falta luz, aparece «Toca para encender la linterna». También puedes usar el botón de linterna.\n" +
             "• Consejos en vivo: arriba aparece qué corregir: «Acércate», «Aléjate un poco», «Ponte más de frente», «Hay un reflejo» o «Pon la hoja sobre un fondo que contraste».\n" +
             "• Enfocar: toca la pantalla donde quieras enfocar. La cuadrícula ayuda a alinear.\n" +
+            "• Zoom: pellizca con dos dedos o toca 1× / 2× / 3× (encima de los modos). Sirve para documentos pequeños o lejanos sin acercar el celular; la detección del marco sigue funcionando.\n" +
+            "• Brillo: el ícono ± abre una barra para aclarar u oscurecer la foto (útil con papel muy blanco o con poca luz). Toca el número para volver a 0.\n" +
+            "• Resolución: junto al zoom ves los megapíxeles reales de la foto. En Ajustes puedes usar la resolución completa del sensor (50 MP o más en los teléfonos que la tienen).\n" +
             "• Marco manual: dibuja el marco con el dedo si no detecta bien el documento; toca «Toca para Auto» para volver.\n" +
             "• Importar: desde la galería o un PDF (el botón PDF de la pantalla principal muestra solo los PDF del teléfono). Cada página de un PDF se toma completa, sin recortes."
     ),
@@ -100,7 +103,7 @@ private val ManualSections = listOf(
             "• Recortar: vuelve a ajustar las esquinas.  • Rotar y Espejo.  • Enderezar: corrige la inclinación del texto.\n" +
             "• Curva libro: aplana las páginas curvas de un libro.\n" +
             "• Quitar dedos: detecta y borra los dedos que sostienen la hoja, sin tocar el texto ni los dibujos impresos.\n" +
-            "• Quitar sombras: deja el papel blanco y parejo, conservando los colores.\n" +
+            "• Quitar sombras: deja el papel blanco y parejo, conservando los colores. Quita también sombras duras (la del celular o la mano) sin dejar franjas, y no aclara fotos, logos ni bloques oscuros impresos.\n" +
             "• Borrar a mano: pinta con el dedo cualquier cosa que quieras quitar (un dedo, una mancha, una grapa) y se rellena con el papel. Puedes deshacer, cambiar el tamaño del pincel y volver a editarlo después.\n" +
             "• Anotar: lápiz, resaltador, borrador, Lazo IA (rodea un objeto para borrarlo o extraerlo), texto con 5 tipografías, flechas, formas, sellos, firmas y marca de agua.\n" +
             "• Blanco real: deja el papel blanco de verdad (quita el tinte amarillo o azul de la luz) sin tocar los colores de lo impreso. Se activa y desactiva con el mismo botón.\n" +
@@ -122,12 +125,15 @@ private val ManualSections = listOf(
         body = "• Pestañas: Todos, Favoritos, Borradores, Segura (Carpeta Segura) y Papelera.\n" +
             "• Buscar: por nombre, carpeta, etiqueta o por el texto reconocido (OCR) dentro de los documentos.\n" +
             "• Borradores: escaneos sin guardar; tócalo para continuar donde lo dejaste.\n" +
-            "• Papelera: todo lo que borras va aquí (también páginas sueltas). Desde allí puedes restaurar o eliminar definitivamente."
+            "• Papelera: todo lo que borras va aquí (también páginas sueltas). Desde allí puedes restaurar o eliminar definitivamente.\n" +
+            "• Compartir rápido: cada documento tiene su ícono de compartir (envía el PDF).\n" +
+            "• Varios a la vez: mantén presionado un documento para seleccionarlo, toca otros para sumarlos y usa «Compartir» o «PDF ligero» abajo. Atrás o ✕ cancela la selección."
     ),
     ManualSection(
         title = "6. Dentro de un documento",
         body = "• Desliza para ver las páginas; edita o anota cualquier página y agrega más.\n" +
-            "• Compartir PDF o JPG en un toque; «Más formatos»: PDF, PDF compacto, PDF buscable (con texto OCR), PDF/A para archivo, PDF con contraseña, JPG, PNG, WEBP, Word, Excel, PowerPoint, RTF, TXT y CSV.\n" +
+            "• Compartir (botón de la barra inferior): PDF en calidad original, PDF ligero (ideal para WhatsApp y correo), imágenes JPG o solo el texto reconocido. Después Android te muestra dónde enviarlo: WhatsApp, Gmail, Outlook, Yahoo, Bluetooth, Quick Share, Drive, OneDrive, Telegram… cualquier app que tengas instalada. En «Otros formatos»: PDF buscable (con texto OCR), PDF con contraseña, PDF/A, Word, Excel, PowerPoint, TXT, RTF, CSV, PNG y WEBP.\n" +
+            "• Guardar copia en el teléfono (ícono de descarga, arriba): las imágenes van a la Galería (Pictures/PapiroScan) y los documentos al Explorador (Documents/PapiroScan).\n" +
             "• PDF con peso máximo: genera el PDF y abre «Reducir peso» (ver sección 7).\n" +
             "• OCR: extrae el texto de una página o del documento completo; puedes editarlo, copiarlo, buscar, exportarlo a CSV y traducirlo sin conexión.\n" +
             "• Menú ⋮: renombrar y etiquetas, auto-organizar con IA, marca de agua, extraer páginas a un documento nuevo, imprimir, Carpeta Segura y mover a la papelera.\n" +

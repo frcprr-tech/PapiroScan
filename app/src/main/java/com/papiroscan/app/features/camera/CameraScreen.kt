@@ -75,7 +75,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.BurstMode
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.CreditCard
@@ -96,6 +95,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -124,6 +124,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.material.icons.rounded.Exposure
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -225,7 +230,6 @@ fun CameraScreen(
     var torchEnabled by remember { mutableStateOf(false) }
     var showGrid by remember { mutableStateOf(true) }
     // Modo lote: se recuerda entre usos (quien escanea muchas páginas lo deja encendido)
-    var burstMode by remember { mutableStateOf(context.getSharedPreferences("camera_prefs", android.content.Context.MODE_PRIVATE).getBoolean("burst_mode", false)) }
     var isCapturing by remember { mutableStateOf(false) }
     var lastThumb by remember { mutableStateOf<Bitmap?>(null) }
     var localBatchFiles by remember { mutableStateOf<List<File>>(emptyList()) }
@@ -267,6 +271,25 @@ fun CameraScreen(
     var guidanceSinceMs by remember { mutableStateOf(0L) }
 
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
+    // --- Zoom (pellizcar o botones), brillo (compensación de exposición) y resolución real de la foto ---
+    var zoomRatio by remember { mutableFloatStateOf(1f) }
+    var minZoom by remember { mutableFloatStateOf(1f) }
+    var maxZoom by remember { mutableFloatStateOf(1f) }
+    var showExposure by remember { mutableStateOf(false) }
+    var exposureIndex by remember { mutableIntStateOf(0) }
+    var exposureMin by remember { mutableIntStateOf(0) }
+    var exposureMax by remember { mutableIntStateOf(0) }
+    var captureMegapixels by remember { mutableStateOf<Float?>(null) }
+    fun applyZoom(ratio: Float) {
+        val clamped = ratio.coerceIn(minZoom, maxZoom.coerceAtLeast(minZoom))
+        zoomRatio = clamped
+        boundCamera?.cameraControl?.setZoomRatio(clamped)
+    }
+    fun applyExposure(index: Int) {
+        val clamped = index.coerceIn(exposureMin, exposureMax)
+        exposureIndex = clamped
+        boundCamera?.cameraControl?.setExposureCompensationIndex(clamped)
+    }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var imageAnalysis by remember { mutableStateOf<ImageAnalysis?>(null) }
 
@@ -375,7 +398,7 @@ fun CameraScreen(
 
                     localBatchFiles = localBatchFiles + outFile
                     manualQuad = null
-                    if (burstMode || existingBatchCount > 0 || localBatchFiles.size > 1) {
+                    if (existingBatchCount > 0 || localBatchFiles.size > 1) {
                         stabilizer.resetStability()
                         statusBanner = if (autoTriggered) "Auto-captura #${existingBatchCount + localBatchFiles.size}"
                         else "Página #${existingBatchCount + localBatchFiles.size} agregada al lote"
@@ -385,7 +408,16 @@ fun CameraScreen(
 
                 override fun onError(exception: ImageCaptureException) {
                     isCapturing = false
-                    statusBanner = "Error al capturar: ${exception.message}"
+                    val prefs = context.getSharedPreferences("camera_prefs", android.content.Context.MODE_PRIVATE)
+                    if (prefs.getBoolean(CAMERA_MAX_QUALITY_KEY, true) && prefs.getBoolean(CAMERA_SENSOR_FULL_RES_KEY, true)) {
+                        // Algunos teléfonos aceptan la resolución completa pero fallan al disparar: se apaga
+                        // sola para que la próxima vez funcione, y queda registrado para el reporte.
+                        prefs.edit().putBoolean(CAMERA_SENSOR_FULL_RES_KEY, false).apply()
+                        com.papiroscan.app.core.diagnostics.EventLog.record(context, "Cámara: falló la captura con resolución completa (${exception.imageCaptureError}); se desactivó")
+                        statusBanner = "Tu cámara no admite la resolución completa. Se desactivó: sal y vuelve a abrir la cámara."
+                    } else {
+                        statusBanner = "Error al capturar: ${exception.message}"
+                    }
                 }
             }
         )
@@ -490,7 +522,10 @@ fun CameraScreen(
                     // Opción «normal»: la mayor que no pase de ~13 MP (nunca una más baja por error, como
                     // pasó en 1.0.2, que en algunos teléfonos caía a 8 MP).
                     val maxQuality = camPrefs.getBoolean(CAMERA_MAX_QUALITY_KEY, true)
-                    val captureSelector = ResolutionSelector.Builder()
+                    // Resolución completa del sensor: sin esto, CameraX solo ofrece los tamaños «normales» y
+                    // muchos teléfonos de 50/64 MP entregan fotos de 12 MP. Puede hacer el disparo más lento.
+                    val sensorFullRes = maxQuality && camPrefs.getBoolean(CAMERA_SENSOR_FULL_RES_KEY, true)
+                    fun buildCaptureSelector(fullRes: Boolean) = ResolutionSelector.Builder()
                         .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
                         .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
                         .apply {
@@ -499,6 +534,7 @@ fun CameraScreen(
                                 val (fit, over) = sizes.partition { it.width.toLong() * it.height <= limit }
                                 fit.sortedByDescending { it.width.toLong() * it.height } + over.sortedBy { it.width.toLong() * it.height }
                             }
+                            if (fullRes) setAllowedResolutionMode(ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE)
                         }
                         .build()
                     // Análisis: 640x480 basta para detectar bordes y gasta mucha menos batería
@@ -514,11 +550,12 @@ fun CameraScreen(
                     val preview = previewBuilder.build().apply {
                         surfaceProvider = previewView.surfaceProvider
                     }
-                    val capture = ImageCapture.Builder()
+                    fun buildCapture(fullRes: Boolean) = ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
-                        .setJpegQuality(95)
-                        .setResolutionSelector(captureSelector)
+                        .setJpegQuality(97)
+                        .setResolutionSelector(buildCaptureSelector(fullRes))
                         .build()
+                    var capture = buildCapture(sensorFullRes)
                     val analysis = ImageAnalysis.Builder()
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
@@ -600,8 +637,32 @@ fun CameraScreen(
                     }
 
                     cameraProvider.unbindAll()
-                    val camera = cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture, analysis)
+                    // Si el teléfono no acepta la resolución completa junto con la vista previa, se vuelve
+                    // a la máxima normal en vez de dejar la cámara en negro.
+                    val camera = try {
+                        cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture, analysis)
+                    } catch (e: Exception) {
+                        if (!sensorFullRes) throw e
+                        com.papiroscan.app.core.diagnostics.EventLog.record(context, "Cámara: resolución completa no admitida (${e.javaClass.simpleName}); se usa la máxima normal")
+                        cameraProvider.unbindAll()
+                        capture = buildCapture(false)
+                        cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture, analysis)
+                    }
                     boundCamera = camera
+                    runCatching {
+                        camera.cameraInfo.zoomState.value?.let { z -> minZoom = z.minZoomRatio; maxZoom = z.maxZoomRatio }
+                        if (zoomRatio != 1f) camera.cameraControl.setZoomRatio(zoomRatio.coerceIn(minZoom, maxZoom))
+                        val exp = camera.cameraInfo.exposureState
+                        if (exp.isExposureCompensationSupported) {
+                            exposureMin = exp.exposureCompensationRange.lower; exposureMax = exp.exposureCompensationRange.upper
+                            exposureIndex = exp.exposureCompensationIndex
+                        }
+                        capture.resolutionInfo?.resolution?.let { r ->
+                            val mp = r.width.toFloat() * r.height / 1_000_000f
+                            captureMegapixels = mp
+                            camPrefs.edit().putFloat(CAMERA_LAST_MP_KEY, mp).putString(CAMERA_LAST_SIZE_KEY, "${r.width}×${r.height}").apply()
+                        }
+                    }
                     imageCapture = capture
                     imageAnalysis = analysis
                 }
@@ -616,6 +677,21 @@ fun CameraScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .onSizeChanged { overlaySize = it }
+                    // Zoom con dos dedos. Se procesa antes que el toque (enfocar) y el arrastre (marco manual)
+                    // y solo actúa con dos o más dedos, así que esos gestos siguen igual con un dedo.
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.changes.count { it.pressed } >= 2) {
+                                    val factor = event.calculateZoom()
+                                    if (factor != 1f) applyZoom(zoomRatio * factor)
+                                    event.changes.forEach { it.consume() }
+                                }
+                            } while (event.changes.any { it.pressed })
+                        }
+                    }
                     .pointerInput(selectedMode, overlaySize, frameAspect) {
                         detectTapGestures { pt ->
                             val point = previewView.meteringPointFactory.createPoint(pt.x, pt.y)
@@ -730,6 +806,25 @@ fun CameraScreen(
                 Box(modifier = Modifier.offset { IntOffset((pt.x - 36).roundToInt(), (pt.y - 36).roundToInt()) }.size(56.dp).border(2.dp, Color(0xFF22D3EE), CircleShape))
             }
 
+            if (showExposure && exposureMax > exposureMin) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.62f),
+                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 96.dp).fillMaxWidth(0.72f)
+                ) {
+                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Exposure, contentDescription = "Brillo", tint = Color(0xFF22D3EE), modifier = Modifier.size(20.dp))
+                        Slider(
+                            value = exposureIndex.toFloat(),
+                            onValueChange = { applyExposure(kotlin.math.round(it).toInt()) },
+                            valueRange = exposureMin.toFloat()..exposureMax.toFloat(),
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                        )
+                        Text(if (exposureIndex > 0) "+$exposureIndex" else "$exposureIndex", color = Color.White, style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.clickable { applyExposure(0) })
+                    }
+                }
+            }
+
             val isLandscapeCam = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             if (isLandscapeCam) {
                 // ===== Horizontal: controles en columnas delgadas a los lados; la vista queda libre =====
@@ -763,18 +858,21 @@ fun CameraScreen(
                     IconButton(onClick = { torchEnabled = !torchEnabled; boundCamera?.cameraControl?.enableTorch(torchEnabled) }) {
                         Icon(if (torchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff, contentDescription = "Linterna", tint = if (torchEnabled) Color(0xFFFACC15) else Color.White)
                     }
+                    if (maxZoom > 1.05f) {
+                        IconButton(onClick = { applyZoom(when { zoomRatio < 1.5f -> 2f; zoomRatio < 2.5f && maxZoom >= 3f -> 3f; else -> 1f }) }) {
+                            Text(zoomLabel(zoomRatio), color = if (zoomRatio > 1.05f) Color(0xFF22D3EE) else Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                    if (exposureMax > exposureMin) {
+                        IconButton(onClick = { showExposure = !showExposure }) {
+                            Icon(Icons.Rounded.Exposure, contentDescription = "Brillo", tint = if (showExposure || exposureIndex != 0) Color(0xFF22D3EE) else Color.White)
+                        }
+                    }
                         IconButton(onClick = { galleryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                             Icon(Icons.Rounded.PhotoLibrary, contentDescription = "Galería", tint = Color.White)
                         }
                         IconButton(onClick = { filePicker.launch(arrayOf("application/pdf", "image/*")) }) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = "Archivos", tint = Color.White)
-                        }
-                        IconButton(onClick = {
-                            burstMode = !burstMode; stabilizer.resetStability()
-                            camPrefs.edit().putBoolean("burst_mode", burstMode).apply()
-                            statusBanner = if (burstMode) "Modo lote: pasa las páginas, se capturan solas. Toca «Listo» al terminar" else "Modo lote apagado"
-                        }) {
-                            Icon(Icons.Rounded.BurstMode, contentDescription = "Ráfaga", tint = if (burstMode) Color(0xFF22D3EE) else Color.White)
                         }
 
                 }
@@ -947,12 +1045,6 @@ fun CameraScreen(
                                 )
                                 .clickable { triggerCapture(autoTriggered = false) }
                         )
-                        val pagesSoFar = existingBatchCount + localBatchFiles.size
-                        if (burstMode && pagesSoFar > 0) {
-                            Surface(shape = CircleShape, color = Color(0xFF22D3EE), modifier = Modifier.align(Alignment.TopEnd)) {
-                                Text("$pagesSoFar", color = Color(0xFF062336), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
-                            }
-                        }
                     }
 
                     val totalBatch = existingBatchCount + localBatchFiles.size
@@ -1125,6 +1217,13 @@ fun CameraScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (selectedMode != ScanMode.QR_BARCODE) {
+                    CameraZoomRow(
+                        zoomRatio = zoomRatio, maxZoom = maxZoom, megapixels = captureMegapixels,
+                        exposureAvailable = exposureMax > exposureMin, exposureActive = showExposure || exposureIndex != 0,
+                        onZoom = { applyZoom(it) }, onToggleExposure = { showExposure = !showExposure }
+                    )
+                }
+                if (selectedMode != ScanMode.QR_BARCODE) {
                     Row(
                         modifier = Modifier.padding(bottom = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1186,13 +1285,6 @@ fun CameraScreen(
                         IconButton(onClick = { filePicker.launch(arrayOf("application/pdf", "image/*")) }) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = "Archivos", tint = Color.White)
                         }
-                        IconButton(onClick = {
-                            burstMode = !burstMode; stabilizer.resetStability()
-                            camPrefs.edit().putBoolean("burst_mode", burstMode).apply()
-                            statusBanner = if (burstMode) "Modo lote: pasa las páginas, se capturan solas. Toca «Listo» al terminar" else "Modo lote apagado"
-                        }) {
-                            Icon(Icons.Rounded.BurstMode, contentDescription = "Ráfaga", tint = if (burstMode) Color(0xFF22D3EE) else Color.White)
-                        }
                     }
 
                     Box(modifier = Modifier.size(78.dp).semantics { contentDescription = "Capturar foto" }, contentAlignment = Alignment.Center) {
@@ -1227,12 +1319,6 @@ fun CameraScreen(
                                 )
                                 .clickable { triggerCapture(autoTriggered = false) }
                         )
-                        val pagesSoFar = existingBatchCount + localBatchFiles.size
-                        if (burstMode && pagesSoFar > 0) {
-                            Surface(shape = CircleShape, color = Color(0xFF22D3EE), modifier = Modifier.align(Alignment.TopEnd)) {
-                                Text("$pagesSoFar", color = Color(0xFF062336), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
-                            }
-                        }
                     }
 
                     val totalBatch = existingBatchCount + localBatchFiles.size
@@ -1371,3 +1457,48 @@ private fun glareFraction(rgba: Mat, q: NormalizedQuad): Float {
 
 /** Preferencia (camera_prefs): fotos a la resolución máxima del sensor. */
 const val CAMERA_MAX_QUALITY_KEY = "max_quality"
+const val CAMERA_SENSOR_FULL_RES_KEY = "sensor_full_res"
+const val CAMERA_LAST_MP_KEY = "last_capture_mp"
+const val CAMERA_LAST_SIZE_KEY = "last_capture_size"
+
+private fun zoomLabel(ratio: Float): String =
+    if (kotlin.math.abs(ratio - kotlin.math.round(ratio)) < 0.05f) "${kotlin.math.round(ratio).toInt()}×"
+    else String.format(java.util.Locale.US, "%.1f×", ratio)
+
+/** Fila de zoom (1×, 2×, 3×), botón de brillo y megapíxeles reales de la foto. */
+@Composable
+private fun CameraZoomRow(
+    zoomRatio: Float, maxZoom: Float, megapixels: Float?, exposureAvailable: Boolean, exposureActive: Boolean,
+    onZoom: (Float) -> Unit, onToggleExposure: () -> Unit
+) {
+    Row(modifier = Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        megapixels?.let { mp ->
+            Text("${kotlin.math.round(mp).toInt()} MP", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 4.dp))
+        }
+        if (maxZoom > 1.05f) {
+            val stops = listOf(1f, 2f, 3f).filter { it <= maxZoom + 0.01f }
+            val nearest = stops.minByOrNull { kotlin.math.abs(it - zoomRatio) } ?: 1f
+            Surface(shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = 0.12f)) {
+                Row(modifier = Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    stops.forEach { stop ->
+                        val active = stop == nearest
+                        Box(
+                            modifier = Modifier.size(width = 44.dp, height = 30.dp).clip(RoundedCornerShape(15.dp))
+                                .background(if (active) Color(0xFF22D3EE) else Color.Transparent)
+                                .clickable { onZoom(stop) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(if (active) zoomLabel(zoomRatio) else zoomLabel(stop), color = if (active) Color(0xFF062336) else Color.White,
+                                fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+        }
+        if (exposureAvailable) {
+            IconButton(onClick = onToggleExposure, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Rounded.Exposure, contentDescription = "Brillo", tint = if (exposureActive) Color(0xFF22D3EE) else Color.White)
+            }
+        }
+    }
+}

@@ -253,6 +253,25 @@ fun SettingsScreen(
                         }
                         Switch(checked = maxQuality, onCheckedChange = { maxQuality = it; camPrefs.edit().putBoolean(com.papiroscan.app.features.camera.CAMERA_MAX_QUALITY_KEY, it).apply() })
                     }
+                    if (maxQuality) {
+                        var fullSensor by remember { mutableStateOf(camPrefs.getBoolean(com.papiroscan.app.features.camera.CAMERA_SENSOR_FULL_RES_KEY, true)) }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text("Resolución completa del sensor", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text(
+                                    if (fullSensor) "Usa todos los megapíxeles reales (50 MP o más en los teléfonos que los tienen). Con poca luz puede salir con algo más de grano: si pasa, apágalo."
+                                    else "Usa la resolución normal de la cámara (en muchos teléfonos, 12 MP): mejor con poca luz y más rápida.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(checked = fullSensor, onCheckedChange = { fullSensor = it; camPrefs.edit().putBoolean(com.papiroscan.app.features.camera.CAMERA_SENSOR_FULL_RES_KEY, it).apply() })
+                        }
+                    }
+                    val lastSize = remember { camPrefs.getString(com.papiroscan.app.features.camera.CAMERA_LAST_SIZE_KEY, null) }
+                    val lastMp = remember { camPrefs.getFloat(com.papiroscan.app.features.camera.CAMERA_LAST_MP_KEY, 0f) }
+                    if (lastSize != null && lastMp > 0f) {
+                        Text("Última cámara usada: $lastSize (${kotlin.math.round(lastMp).toInt()} MP)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
 

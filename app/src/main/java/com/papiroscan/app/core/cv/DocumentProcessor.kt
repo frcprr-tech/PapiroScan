@@ -755,44 +755,8 @@ object DocumentProcessor {
      * Aplana la iluminación canal por canal (sombras de la mano o del teléfono, viñeteado) sin
      * convertir a gris: el papel queda blanco uniforme y los colores impresos se conservan.
      */
-    fun removeShadows(bgr: Mat): Mat {
-        val w = bgr.cols(); val h = bgr.rows()
-        if (w < 32 || h < 32) return bgr.clone()
-        val s = (320.0 / max(w, h)).coerceAtMost(1.0)
-        val smallSize = Size((w * s).roundToInt().coerceAtLeast(16).toDouble(), (h * s).roundToInt().coerceAtLeast(16).toDouble())
-        val channels = ArrayList<Mat>(3)
-        val outChannels = ArrayList<Mat>(3)
-        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, Size(15.0, 15.0))
-        try {
-            Core.split(bgr, channels)
-            for (c in channels) {
-                val small = Mat(); val bg = Mat(); val bgF = Mat(); val cF = Mat(); val norm = Mat()
-                try {
-                    Imgproc.resize(c, small, smallSize, 0.0, 0.0, Imgproc.INTER_AREA)
-                    Imgproc.dilate(small, bg, kernel)          // el fondo es el papel (lo más claro)
-                    Imgproc.medianBlur(bg, bg, 21)
-                    Imgproc.GaussianBlur(bg, bg, Size(0.0, 0.0), 6.0)
-                    Imgproc.resize(bg, bgF, Size(w.toDouble(), h.toDouble()), 0.0, 0.0, Imgproc.INTER_LINEAR)
-                    bgF.convertTo(bgF, CvType.CV_32F)
-                    Core.max(bgF, Scalar(20.0), bgF)
-                    c.convertTo(cF, CvType.CV_32F)
-                    Core.divide(cF, bgF, norm, 245.0)
-                    val o = Mat()
-                    norm.convertTo(o, CvType.CV_8U)
-                    outChannels += o
-                } finally {
-                    small.release(); bg.release(); bgF.release(); cF.release(); norm.release()
-                }
-            }
-            val merged = Mat()
-            Core.merge(outChannels, merged)
-            return merged
-        } finally {
-            channels.forEach { it.release() }
-            outChannels.forEach { it.release() }
-            kernel.release()
-        }
-    }
+    /** Quitar sombras: ver [ShadowRemover] (1.2.0: sombras duras, sin lavar fotos ni bloques oscuros). */
+    fun removeShadows(bgr: Mat): Mat = ShadowRemover.remove(bgr)
 
     fun segmentAndCleanWithSmartLasso(source: Bitmap, lassoNormPoints: List<SerializablePoint>): SmartLassoResult? {
         if (lassoNormPoints.size < 3 || source.width < 32 || source.height < 32) return null

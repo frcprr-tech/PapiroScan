@@ -1,3 +1,38 @@
+# Cambios — versión 1.2.0 (6 dic 2026)
+
+## Compartir, por fin a la vista
+- **Botón Compartir** en cada documento (antes «Exportar»): PDF, **PDF ligero** (para WhatsApp y
+  correo), imágenes JPG o **solo el texto**. Luego Android muestra todas tus apps: WhatsApp, Gmail,
+  Outlook, Yahoo, Bluetooth, Quick Share, Drive, OneDrive, Telegram…
+- **Guardar copia en el teléfono** pasa a un ícono de descarga arriba, separado de Compartir.
+- **Biblioteca:** cada documento tiene su ícono de compartir. Con un **toque largo** seleccionas
+  varios y los compartes juntos.
+
+## Cámara más pro
+- **Resolución completa del sensor:** muchos teléfonos de 50/64 MP entregaban fotos de 12 MP; ahora
+  se pide la resolución real. Junto al zoom ves los megapíxeles de tus fotos. Si con poca luz notas
+  grano, apágalo en Ajustes › «Resolución completa del sensor». Si el teléfono no la admite, la app
+  usa sola la máxima normal (la cámara nunca queda en negro).
+- **Zoom:** pellizca con dos dedos o toca 1× / 2× / 3×.
+- **Brillo:** ícono ± con una barra para aclarar u oscurecer.
+- Calidad JPEG de la foto original: 97 (antes 95).
+- **Se quitó el modo ráfaga.** Escanear varias páginas seguidas sigue igual.
+
+## Quitar sombras, rehecho
+- Quita **sombras duras** (la del celular o la mano) sin dejar la franja oscura del borde.
+- **No aclara fotos, logos ni bloques oscuros** impresos (antes los «lavaba»).
+- Suaviza el grano donde la sombra era muy profunda.
+- Probado con documentos sintéticos (`tools/pruebas_sombras`): en sombra dura, el error en el
+  borde baja de 56,6 a 15,2 y la variación del papel de 21,4 a 5,6.
+
+## Cambios de comportamiento (para que no te sorprendan)
+- «Exportar» ahora se llama **Compartir**; guardar copia está en el ícono de descarga.
+- Las fotos pueden pesar más y tardar un poco más en dispararse (resolución completa).
+- El resultado de «Quitar sombras» cambia: el papel queda más parejo y las imágenes impresas
+  conservan su oscuridad real.
+
+---
+
 # Cambios — versión 1.1.3 (30 nov 2026)
 
 - Ícono: el destello ahora también es azul. Todo lo del escáner (haz, esquinas, borde y destello)

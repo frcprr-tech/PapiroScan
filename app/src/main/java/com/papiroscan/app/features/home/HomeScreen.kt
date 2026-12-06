@@ -17,6 +17,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.TextButton
+import com.papiroscan.app.core.data.ExportFormat
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -227,6 +238,35 @@ fun HomeScreen(
         }
     }
 
+    // --- Selección múltiple (toque largo) y compartir desde la biblioteca ---
+    var selectedIds by remember { mutableStateOf(emptySet<String>()) }
+    var sharingBusy by remember { mutableStateOf(false) }
+    val homeScope = rememberCoroutineScope()
+    LaunchedEffect(selectedTab) { selectedIds = emptySet() }
+    androidx.activity.compose.BackHandler(enabled = selectedIds.isNotEmpty()) { selectedIds = emptySet() }
+
+    fun shareDocuments(docs: List<ScannedDocument>, format: ExportFormat) {
+        if (docs.isEmpty() || sharingBusy) return
+        sharingBusy = true
+        Toast.makeText(manualContext, if (docs.size == 1) "Preparando «${docs.first().title}»…" else "Preparando ${docs.size} documentos…", Toast.LENGTH_SHORT).show()
+        homeScope.launch {
+            val uris = ArrayList<Uri>()
+            docs.forEach { d -> runCatching { repository.exportDocument(d, format) }.getOrNull()?.let { uris.addAll(it) } }
+            sharingBusy = false
+            if (uris.isEmpty()) { Toast.makeText(manualContext, "No se pudo preparar el archivo", Toast.LENGTH_LONG).show(); return@launch }
+            val intent = if (uris.size == 1) android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = format.mimeType; putExtra(android.content.Intent.EXTRA_STREAM, uris.first())
+                putExtra(android.content.Intent.EXTRA_SUBJECT, docs.first().title)
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } else android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE).apply {
+                type = format.mimeType; putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, uris)
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            manualContext.startActivity(android.content.Intent.createChooser(intent, "Compartir").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            selectedIds = emptySet()
+        }
+    }
+
     val filteredDrafts = remember(savedDrafts, searchQuery) {
         if (searchQuery.isBlank()) savedDrafts
         else {
@@ -294,8 +334,23 @@ fun HomeScreen(
                 }
             )
         },
+        bottomBar = {
+            if (selectedIds.isNotEmpty()) {
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, tonalElevation = 6.dp, shadowElevation = 8.dp) {
+                    Row(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { selectedIds = emptySet() }) { Icon(Icons.Rounded.Close, contentDescription = "Cancelar selección") }
+                        Text("${selectedIds.size} seleccionado(s)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        val chosen = documents.filter { it.id in selectedIds }
+                        TextButton(enabled = !sharingBusy, onClick = { shareDocuments(chosen, ExportFormat.COMPACT_PDF) }) { Text("PDF ligero") }
+                        Button(enabled = !sharingBusy, onClick = { shareDocuments(chosen, ExportFormat.PDF) }) {
+                            Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Compartir")
+                        }
+                    }
+                }
+            }
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (selectedIds.isEmpty()) ExtendedFloatingActionButton(
                 onClick = { onOpenCamera(ScanMode.DOCUMENT) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -490,7 +545,10 @@ fun HomeScreen(
                                         DocumentListItem(
                                             doc = doc, repository = repository, isTrashTab = selectedTab == LibraryTab.TRASH,
                                             largeTargets = largeTouchTargets, border = cardBorder, horizontalPadding = false,
-                                            onClick = { if (!doc.isTrashed) onOpenDocument(doc) },
+                                            onClick = { if (selectedIds.isNotEmpty() && !doc.isTrashed) selectedIds = if (doc.id in selectedIds) selectedIds - doc.id else selectedIds + doc.id else if (!doc.isTrashed) onOpenDocument(doc) },
+                                            selectionActive = selectedIds.isNotEmpty(), selected = doc.id in selectedIds,
+                                            onLongClick = { if (!doc.isTrashed) selectedIds = selectedIds + doc.id },
+                                            onShare = { shareDocuments(listOf(doc), ExportFormat.PDF) },
                                             onRestore = { onRestoreDocument(doc.id) },
                                             onPermanentDelete = { onPermanentDelete(doc.id) }
                                         )
@@ -504,7 +562,10 @@ fun HomeScreen(
                             DocumentListItem(
                                 doc = doc, repository = repository, isTrashTab = selectedTab == LibraryTab.TRASH,
                                 largeTargets = largeTouchTargets, border = cardBorder, horizontalPadding = true,
-                                onClick = { if (!doc.isTrashed) onOpenDocument(doc) },
+                                onClick = { if (selectedIds.isNotEmpty() && !doc.isTrashed) selectedIds = if (doc.id in selectedIds) selectedIds - doc.id else selectedIds + doc.id else if (!doc.isTrashed) onOpenDocument(doc) },
+                                selectionActive = selectedIds.isNotEmpty(), selected = doc.id in selectedIds,
+                                onLongClick = { if (!doc.isTrashed) selectedIds = selectedIds + doc.id },
+                                onShare = { shareDocuments(listOf(doc), ExportFormat.PDF) },
                                 onRestore = { onRestoreDocument(doc.id) },
                                 onPermanentDelete = { onPermanentDelete(doc.id) }
                             )
@@ -598,11 +659,14 @@ private fun DraftRecordListItem(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DocumentListItem(
     doc: ScannedDocument, repository: DocumentRepository, isTrashTab: Boolean,
     largeTargets: Boolean, border: BorderStroke?, horizontalPadding: Boolean,
-    onClick: () -> Unit, onRestore: () -> Unit, onPermanentDelete: () -> Unit
+    onClick: () -> Unit, onRestore: () -> Unit, onPermanentDelete: () -> Unit,
+    selectionActive: Boolean = false, selected: Boolean = false,
+    onLongClick: () -> Unit = {}, onShare: () -> Unit = {}
 ) {
     val firstPage = doc.pages.firstOrNull()
     var thumb by remember(firstPage?.processedImagePath, doc.updatedAt, doc.isVaultLocked) { mutableStateOf<Bitmap?>(null) }
@@ -612,9 +676,9 @@ private fun DocumentListItem(
     val dateStr = remember(doc.updatedAt) { SimpleDateFormat("dd MMM yyyy • HH:mm", Locale.getDefault()).format(Date(doc.updatedAt)) }
 
     Card(
-        modifier = Modifier.fillMaxWidth().then(if (horizontalPadding) Modifier.padding(horizontal = 16.dp) else Modifier).clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = border,
+        modifier = Modifier.fillMaxWidth().then(if (horizontalPadding) Modifier.padding(horizontal = 16.dp) else Modifier).clip(RoundedCornerShape(18.dp)).combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface),
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else border,
         shape = RoundedCornerShape(18.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -637,6 +701,12 @@ private fun DocumentListItem(
                     Spacer(Modifier.height(4.dp))
                     Text(doc.tags.joinToString(" ") { "#$it" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+            }
+            if (!isTrashTab && selectionActive) {
+                Icon(if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, contentDescription = if (selected) "Seleccionado" else "Sin seleccionar",
+                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
+            } else if (!isTrashTab && doc.pages.isNotEmpty()) {
+                IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, contentDescription = "Compartir ${doc.title}", tint = MaterialTheme.colorScheme.primary) }
             }
             if (isTrashTab) {
                 IconButton(onClick = onRestore) { Icon(Icons.Rounded.RestoreFromTrash, contentDescription = "Restaurar") }
